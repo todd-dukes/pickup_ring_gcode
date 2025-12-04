@@ -1,0 +1,96 @@
+
+I need a perl script that write gcode to machine pickup rings for a guitar. I want to follow this proceedure for
+manufacture.
+
+
+1. double side tape stock
+2. machine top surface including taper.
+3. drill 6 holes in each. 4 on corners (to attach to guitar) countersunk. 2 in middle (for pickup attachment) flat.
+4. use screws to attach to wasteboard.
+5. machine center hole for pickup and outside to release from stock. It is screwed down so we don't need tabs
+   cut it completely free.
+
+We will not machine bottom. Let me know if design seems incompatible with that restriction.
+The stock is ebony. 
+
+We will machine each pickup ring one at a time. The difference between the two will be supplied as
+parameters on each run.
+
+* Corners on inside will be radiused for free to radius of router bit. (router bit size should be a
+  parameter to script)
+* Corners on outside we want to radius to same radius as inside (the router bit radius)
+* Top edge corner can be left square. It will get a nice round over just with finish sanding
+  later.
+
+
+Pickup diminsions: (not strictly needed, but use for design checking) 1.5125x2.7485" (XxY) for body. The mounting
+   tabs that have screw holes are 3.04"Y and appear centered.
+
+Ring heights: bridge 13mm tall against bridge, 10mm tall away from bridge.
+              neck   7mm tall and flat.
+	      
+Existing pickup rings for comparison. I have pickup rings (from
+another guitar) that measure 1.7675x3.5" outside and 1.4930x2.7635"
+inside. These dimension won't work for pickups, but the dimisions can
+be used to get an asthetically equivalent measurement with adequate
+dimension for new pickups.
+
+Keep non-cutting movements 15mm above stock height.
+We will set 0,0,0 to left, bottom, top corner of the stock.
+
+Pickup ring dimension must cover hole in guitar body for pickup tabs, but otherwise shouldn't be obvious from
+looking at the pickup ring.
+
+
+Describe and summarize your understanding of the problem and then
+generate a perl script to write gcode. If you see inconsistency or
+need clarification (problem underconstrained) don't assume, but ask
+questions and don't write any code.
+
+== New prompt written with help from grok
+
+Generate ONE single, fully commented Perl script (named e.g. pickup_ring_gcode.pl) that outputs two separate G-code files when run:
+step1_XXmm.nc → only top facing + drilling the 6 holes  
+step2_XXmm.nc → only cutting inner cavity and outer profile (assumes part is now screwed to wasteboard)
+The script must be completely generic and reusable for any humbucker pickup ring project.
+Core concept
+User specifies the final ring thickness on the left long edge and right long edge of the part (as viewed from above, X increasing to the right).
+Examples:  
+Neck ring (flat 7 mm): --leftside=7 --rightside=7  
+Bridge ring (tapered): --leftside=13 --rightside=10 (or reverse orientation)
+Fixed geometry (all in mm, identical for every run)  
+Outer rectangle: 44.90 × 88.90  
+Inner through cavity: 38.82 × 70.26  
+Corner screw hole centers: inset 4.00 mm from short edges (X), 3.55 mm from long edges (Y)  
+Pickup screw holes: X=center, Y=±39.00 (78 mm spacing)  
+Stock size: 76.2 × 228.6 × ~16 mm ebony  
+Ring center at Y = 114.3 mm (exact middle of 9" blank — user can move stock or use two separate blanks if desired)
+Required command-line parameters (Getopt::Long)
+--leftside=f      → final height on left long edge (mm) – required
+--rightside=f     → final height on right long edge (mm) – required
+--tool_dia=f      → bit diameter (default 3.175)
+--safe_z=f        → rapid height above stock (default 5.0)
+--stock_z=f       → initial stock thickness before facing (default 16.0)
+--feed=f          → cutting feedrate mm/min (default 1000)
+--plunge=f        → plunge rate (default 300)
+--spindle=i       → RPM (default 12000)
+--stepover=f      → pocket stepover as ratio (default 0.40)
+--screw_size=s    → "#2" (default) or "#3" – auto-selects drill & countersink dimensions (put both dimension tables in comments)
+G-code requirements  
+Units mm, G21, absolute, G17  
+Inside corners: simple radius = tool radius  
+Outside corners: dogbone overcut by exactly tool radius (so external corners come out perfectly sharp)  
+Facing pass: zigzag raster across entire part with linear Z interpolation from leftside → rightside height  
+Drilling: peck cycles, countersink the 4 corner holes only (82° calculated to correct depth), flat holes for the 2 pickup screws  
+Pocketing inner cavity: helical ramp entry, climb milling, full depth (to Z = -stock_z)  
+Outer profile: conventional direction, circular lead-in/out, full depth  
+Conservative ebony settings (commented): max 0.5 mm DOC roughing, 0.2 mm finish pass  
+Start each file with % and descriptive header  
+End each file with Z safe, M5, M30
+Output naming
+Automatically name the two files using the two heights, e.g.:
+step1_13.0-10.0mm.nc and step2_13.0-10.0mm.nc
+or step1_7.0-7.0mm.nc and step2_7.0-7.0mm.nc
+Include extensive comments, safety notes for ebony, example of first 20 lines of each file as a comment block at the top, and clear usage example.
+All major dimensions should be given a variable name and initialized, don't put magic numbers in code.
+Generate the complete, ready-to-run Perl script now — ask any questions, no assumptions.
