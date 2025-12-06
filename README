@@ -1,1 +1,12 @@
-Just generated so far. Have not tested yet. Will update after actualling milling a set with this scipt.
+
+Generated with claude. Basic framework was ok, but several issues with calculations and logic. A lot
+of that re-written by hand.
+
+Still haven't milled anything with this. Output does look reasonable on ncviewer.com
+
+Parameters at top of script can be modified based on pickup size, taper desired, pickup_gap, etc. All parameters
+are at the top of the file.
+
+Currently has sharp corners. May work to radius them later.
+
+
