@@ -23,11 +23,12 @@ my $taper_height_bottom = 13;  # Height at bottom long edge (Y = start)
 my $taper_height_top = 10;     # Height at top long edge (Y = end)
 
 # Stock parameters
-my $blank_thickness = 15;      # Thickness of stock (mm)
+my $blank_thickness = 20;      # Thickness of stock (mm)
 
 # Tool parameters
 my $tool_diameter = 3.175;     # 1/8" end mill in mm
 my $tool_radius = $tool_diameter / 2;
+my $out_rad = $tool_diameter;  # radius for outside edge.
 
 # Machine parameters (adjusted for ebony)
 my $spindle_speed = 18000;     # RPM
@@ -89,7 +90,8 @@ my $inner_corner_radius = $tool_radius;
 # OUTPUT FILE
 # ============================================================================
 
-open(my $fh, '>', 'operation2.gcode') or die "Cannot open operation2.gcode: $!";
+my $filename = sprintf ("operation2_st%d_%d_%d.gcode", $blank_thickness, $taper_height_bottom, $taper_height_top);
+open(my $fh, '>', "$filename") or die "Cannot open operation2.gcode: $!";
 
 # Header
 print $fh "; Operation 2: Profile Cutting\n";
@@ -247,6 +249,12 @@ my $tool_outer_lo_x = $ring_outer_lo_x - $tool_radius;
 my $tool_outer_hi_x = $ring_outer_hi_x + $tool_radius;
 my $tool_outer_lo_y = $ring_outer_lo_y - $tool_radius;
 my $tool_outer_hi_y = $ring_outer_hi_y + $tool_radius;
+my $corner_x1 = $tool_outer_lo_x + $out_rad;
+my $corner_y1 = $tool_outer_lo_y + $out_rad;
+my $corner_x2 = $tool_outer_hi_x - $out_rad;
+my $corner_y2 = $tool_outer_hi_y - $out_rad;
+
+printf $fh "G1 X%.3f Y%.3f\n", $corner_x1, $tool_outer_lo_y;
 
 for (my $pass = 1; $pass <= $num_passes; $pass++) {
     my $z_current = $z_top - ($actual_doc * $pass);
@@ -254,14 +262,29 @@ for (my $pass = 1; $pass <= $num_passes; $pass++) {
     
     print $fh "; Pass $pass at Z=$z_current\n";
     
-    # for inner pocket radius will just be tool radius.
     printf $fh "G1 Z%.3f F$plunge_rate\n", $z_current;
     
-    # Cut the path
-    printf $fh "G1 X%.3f Y%.3f\n", $tool_outer_hi_x, $tool_outer_lo_y;
-    printf $fh "G1 X%.3f Y%.3f\n", $tool_outer_hi_x, $tool_outer_hi_y;
-    printf $fh "G1 X%.3f Y%.3f\n", $tool_outer_lo_x, $tool_outer_hi_y;
-    printf $fh "G1 X%.3f Y%.3f\n", $tool_outer_lo_x, $tool_outer_lo_y;
+    # for outer pocket radius will be $out_rad.
+
+    #start at bottom-lef corner, just before the arc
+    printf $fh "G1 X%.3f Y%.3f\n", $corner_x1, $tool_outer_lo_y;
+
+    # bottom side + bottom_right corner arc
+    printf $fh "G1 X%.3f Y%.3f\n", $corner_x2, $tool_outer_lo_y;
+    printf $fh "G3 X%.3f Y%.3f I0.0 J%.3f\n", $tool_outer_hi_x, $corner_y1, $out_rad; #arc to right-bottom
+
+    # right side + top right corner arc
+    printf $fh "G1 X%.3f Y%.3f\n", $tool_outer_hi_x, $corner_y2;
+    printf $fh "G3 X%.3f Y%.3f I-%.3f J0.0\n", $corner_x2, $tool_outer_hi_y, $out_rad;
+
+    # Top side + top-left corner arc
+    printf $fh "G1 X%.3f Y%.3f\n", $corner_x1, $tool_outer_hi_y;
+    printf $fh "G3 X%.3f Y%.3f I0.0 J-%.3f\n", $tool_outer_lo_x, $corner_y2, ($out_rad);
+
+    # Left side + bottom-left corner arc
+    printf $fh "G1 X%.3f Y%.3f\n", $tool_outer_lo_x, $corner_y1;
+    printf $fh "G3 X%.3f Y%.3f I%.3f J0.0\n", $corner_x1, $tool_outer_lo_y, ($out_rad);
+    
 }
 print $fh "G0 Z$safe_z\n\n";
 

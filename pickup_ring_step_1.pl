@@ -27,7 +27,7 @@ my $taper_height_bottom = 13;  # Height at bottom long edge (Y = start)
 my $taper_height_top = 10;     # Height at top long edge (Y = end)
 
 # Stock parameters
-my $blank_thickness = 15;      # Thickness of stock (mm)
+my $blank_thickness = 20;      # Thickness of stock (mm)
 
 # Tool parameters
 my $tool_diameter = 3.175;     # 1/8" end mill in mm
@@ -86,7 +86,8 @@ sub calc_z_at_y {
 # OUTPUT FILE
 # ============================================================================
 
-open(my $fh, '>', 'operation1.gcode') or die "Cannot open operation1.gcode: $!";
+my $filename = sprintf ("operation1_st%d_%d_%d.gcode", $blank_thickness, $taper_height_bottom, $taper_height_top);
+open(my $fh, '>', "$filename") or die "Cannot open operation1.gcode: $!";
 
 # Header
 print $fh "; Operation 1: Surfacing and Holes\n";
